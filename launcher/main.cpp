@@ -82,6 +82,7 @@ std::string findShellQml() {
     candidates.push_back("./shell.qml");
     candidates.push_back("/etc/xdg/quickshell/astra-stowaway/shell.qml");
     candidates.push_back("/usr/share/stowaway/shell.qml");
+    candidates.push_back("/usr/local/share/stowaway/shell.qml");
 
     for (const auto& path : candidates) {
         char resolved[PATH_MAX];

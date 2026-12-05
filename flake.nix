@@ -37,14 +37,24 @@
       };
     });
 
+    apps = forAllSystems (pkgs: {
+      default = {
+        type = "app";
+        program = "${self.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/stowaway";
+        meta.description = "Launch Stowaway Wayland clipboard & character picker overlay";
+      };
+      stowaway = {
+        type = "app";
+        program = "${self.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/stowaway";
+        meta.description = "Launch Stowaway Wayland clipboard & character picker overlay";
+      };
+    });
+
     homeManagerModules.default = { config, lib, pkgs, ... }:
       with lib;
       let
         pkg = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
-        stowawayCfg = config.programs.stowaway;
-        shardsCfg = config.programs.shards;
-        enabled = stowawayCfg.enable || shardsCfg.enable;
-        activeCfg = if stowawayCfg.enable then stowawayCfg else shardsCfg;
+        cfg = config.programs.stowaway;
       in {
         options.programs.stowaway = {
           enable = mkEnableOption "Stowaway Wayland clipboard & emoji overlay";
@@ -62,33 +72,17 @@
           };
         };
 
-        options.programs.shards = {
-          enable = mkEnableOption "Alias for programs.stowaway";
-          package = mkOption {
-            type = types.package;
-            default = pkg;
-            description = "The stowaway package to use.";
-          };
-          daemon = {
-            enable = mkOption {
-              type = types.bool;
-              default = true;
-              description = "Whether to run Stowaway as a background daemon for instant overlay (<10ms).";
-            };
-          };
-        };
+        config = mkIf cfg.enable {
+          home.packages = [ cfg.package ];
 
-        config = mkIf enabled {
-          home.packages = [ activeCfg.package ];
-
-          systemd.user.services.stowaway = mkIf activeCfg.daemon.enable {
+          systemd.user.services.stowaway = mkIf cfg.daemon.enable {
             Unit = {
               Description = "Stowaway Wayland Clipboard Daemon";
               PartOf = [ "graphical-session.target" ];
               After = [ "graphical-session.target" ];
             };
             Service = {
-              ExecStart = "${activeCfg.package}/bin/stowaway --daemon --foreground";
+              ExecStart = "${cfg.package}/bin/stowaway --daemon --foreground";
               Restart = "on-failure";
               RestartSec = "1s";
             };
